@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07131c">
+  <title>Operación Amigo Invisible</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07131c;
+      --panel: #0b1c27;
+      --line: #173747;
+      --blue: #59d7ff;
+      --blue-soft: #97eaff;
+      --green: #b7f8dc;
+      --muted: #8ba7b4;
+      --red: #ff474e;
+      --yellow: #f4d77c;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: #e7f6fb;
+      background: radial-gradient(ellipse at 50% 8%, #102b3a 0, var(--bg) 52%);
+      display: grid; place-items: center; padding: 24px;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(100%, 930px); }
+    .topline { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; letter-spacing: .13em; text-transform: uppercase; margin: 0 2px 12px; }
+    .screen {
+      position: relative; overflow: hidden; min-height: 610px; padding: clamp(24px, 5vw, 52px);
+      border: 1px solid #214456; border-radius: 22px;
+      background: linear-gradient(145deg, rgba(14,36,49,.98), rgba(7,20,29,.98));
+      box-shadow: 0 28px 90px #0008, inset 0 1px #ffffff0b;
+    }
+    .screen::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12; background: repeating-linear-gradient(0deg, transparent 0 3px, #b4efff 4px); }
+    .content { position: relative; z-index: 1; }
+    .eyebrow { color: var(--blue); font-size: 12px; letter-spacing: .17em; text-transform: uppercase; margin: 0 0 12px; }
+    h1, h2, p { margin-top: 0; }
+    h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.05; letter-spacing: -.06em; margin-bottom: 16px; }
+    h2 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.045em; }
+    .lead { color: #c4d9e1; font-family: system-ui, sans-serif; font-size: clamp(16px, 2vw, 19px); line-height: 1.65; max-width: 660px; }
+    .face-wrap { display: grid; place-items: center; margin: 0 auto 24px; }
+    .character { display: block; width: min(100%, 280px); height: auto; object-fit: contain; }
+    .character[data-mood="angry"] { animation: glitch .12s steps(2) infinite; filter: drop-shadow(0 0 14px #ff303c9c); }
+    @keyframes glitch { 0% { translate: 0 0; } 50% { translate: 2px -1px; } 100% { translate: -2px 1px; } }
+    .tests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0 16px; }
+    .test { padding: 13px 14px; border: 1px solid #214456; background: #091923; border-radius: 12px; color: #c2dce6; font-size: 13px; }
+    .test b { display: block; color: var(--blue-soft); font-size: 11px; letter-spacing: .12em; margin-bottom: 6px; }
+    .challenge-note { color: #9cb5bf; font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.55; margin: 20px 0 24px; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .primary, .secondary {
+      border-radius: 10px; border: 1px solid #70ddff; padding: 13px 22px; font-weight: 800;
+      color: #04131a; background: var(--blue); box-shadow: 0 0 20px #51cfff22; transition: transform .15s, filter .15s;
+    }
+    .primary:hover, .secondary:hover { transform: translateY(-2px); filter: brightness(1.12); }
+    .secondary { color: var(--blue-soft); background: #0d2633; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .fine { color: #7895a2; font-size: 11px; }
+    .screen-page { display: none; }
+    .screen-page.active { display: block; animation: appear .35s ease both; }
+    @keyframes appear { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+    .memory-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+    .rule { color: #c2dce6; font-family: system-ui, sans-serif; line-height: 1.55; margin: 8px 0 20px; }
+    .stage { min-height: 194px; display: grid; place-items: center; text-align: center; border: 1px solid #1b3d4d; border-radius: 16px; background: #05141d; padding: 18px; margin: 18px 0; }
+    .number { min-height: 78px; color: var(--blue-soft); font-size: clamp(52px, 13vw, 92px); letter-spacing: .08em; text-shadow: 0 0 28px #53d4ff45; line-height: 1; }
+    .status { color: var(--muted); font-size: 12px; margin-top: 12px; min-height: 1.2em; }
+    .input-area { display: none; }
+    .input-area.show { display: block; animation: appear .3s ease both; }
+    .input-row { display: flex; gap: 10px; }
+    .sequence-input { min-width: 0; flex: 1; padding: 13px 14px; border: 1px solid #356176; border-radius: 10px; background: #071923; color: #effaff; }
+    .clue-poster { border: 2px solid #c7a93d; background: linear-gradient(145deg, #3c3217, #17170f); color: #fff0b0; padding: 28px; }
+    .clue-poster .poster-mark { color: #f1ce56; font-size: 12px; letter-spacing: .22em; margin-bottom: 16px; }
+    .clue-poster h2 { color: #ffe47e; font-size: 28px; margin-bottom: 12px; }
+    .clue-poster p { font: 18px/1.5 system-ui, sans-serif; margin-bottom: 24px; }
+    #skill .stage { color: var(--blue-soft); font-size: 22px; }
+    .mole-counter { color: var(--blue-soft); font-size: clamp(30px, 6vw, 44px); font-weight: 900; margin: 20px 0 8px; text-align: center; }
+    .mole-status { color: var(--muted); min-height: 1.5em; text-align: center; margin-bottom: 16px; }
+    .mole-grid { width: min(100%, 560px); margin: 0 auto 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 12px); }
+    .mole-cell { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0; overflow: hidden; padding: 0; border: 1px solid #31566a; border-radius: 14px; background: radial-gradient(ellipse at 50% 62%, #03090d 0 27%, #102b36 29% 56%, #07141c 59%); box-shadow: inset 0 -5px 10px #0008; }
+    .mole-cell:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .mole-cell img { display: block; width: 100%; height: 100%; object-fit: contain; animation: mole-pop .12s ease-out both; }
+    @keyframes mole-pop { from { transform: translateY(28%); } to { transform: translateY(0); } }
+    #skill-complete-modal .character { width: min(100%, 230px); }
+    .wordle-board { width: min(100%, 360px); margin: 22px auto 18px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .wordle-tile { display: grid; place-items: center; aspect-ratio: 1; border: 2px solid #39505b; background: #081821; color: #f2fbff; font-size: clamp(20px, 5vw, 28px); font-weight: 900; text-transform: uppercase; }
+    .wordle-tile.filled { border-color: #8aa4af; }
+    .wordle-tile.correct { border-color: #168bd0; background: #168bd0; }
+    .wordle-tile.present { border-color: #c8a62b; background: #c8a62b; color: #10120d; }
+    .wordle-tile.absent { border-color: #48525a; background: #48525a; }
+    .wordle-entry { width: min(100%, 480px); margin: 0 auto; display: flex; gap: 9px; }
+    .wordle-entry input { min-width: 0; flex: 1; padding: 12px; border: 1px solid #356176; border-radius: 10px; background: #071923; color: #effaff; text-transform: uppercase; letter-spacing: .18em; }
+    .wordle-status { min-height: 1.6em; text-align: center; color: var(--blue-soft); margin: 12px 0; }
+    .wordle-keyboard { width: min(100%, 520px); margin: 18px auto; display: grid; gap: 6px; }
+    .wordle-key-row { display: flex; justify-content: center; gap: 5px; }
+    .wordle-key { min-width: 0; flex: 1; min-height: 42px; padding: 4px; border: 1px solid #40525d; border-radius: 7px; color: #edf8fb; background: #23333d; font-weight: 800; }
+    .wordle-key.wide { flex: 1.6; font-size: 11px; }
+    .wordle-key.correct { background: #168bd0; border-color: #168bd0; }
+    .wordle-key.present { background: #c8a62b; border-color: #c8a62b; color: #10120d; }
+    .wordle-key.absent { background: #48525a; border-color: #48525a; color: #c3c9cc; }
+    .wordle-controls { display: flex; justify-content: center; gap: 10px; }
+    .wordle-end-card .character { width: min(100%, 230px); }
+    .wordle-end-card p { font: 18px/1.5 system-ui, sans-serif; color: #d4e6ec; }
+    @media (max-width: 440px) { .wordle-key { min-height: 36px; font-size: 12px; } .wordle-key.wide { font-size: 9px; } }
+    .sound-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .sound-control input { width: 80px; accent-color: var(--blue); }
+    .modal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: #02090edb; backdrop-filter: blur(8px); }
+    .modal[hidden] { display: none; }
+    .modal-card { width: min(100%, 430px); border: 1px solid #315a6d; border-radius: 18px; background: #0b1c27; box-shadow: 0 20px 80px #000b; padding: 28px; text-align: center; }
+    .modal-card h2 { color: var(--blue-soft); font-size: 25px; }
+    .modal-card p { color: #bfd2d9; font-family: system-ui, sans-serif; line-height: 1.6; }
+    @media (max-width: 640px) {
+      body { padding: 13px; }
+      .screen { min-height: 0; padding: 24px 19px; }
+      .topline { font-size: 10px; }
+      .tests { grid-template-columns: 1fr; }
+      .test { display: flex; gap: 10px; align-items: center; }
+      .test b { margin: 0; min-width: 88px; }
+      .memory-head { display: block; }
+      .input-row { flex-direction: column; }
+      .input-row button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topline"><span>◆ Operación: Amigo Invisible</span><span id="top-status">Sistema en espera</span></div>
+    <section class="screen">
+      <div class="content">
+        <section class="screen-page active" id="welcome" aria-labelledby="welcome-title">
+          <div class="face-wrap"><img class="character" id="face" src="img/termi/alpha/contento.png" data-mood="happy" alt="Termi contento"></div>
+          <p class="eyebrow">Hola, Juli.</p>
+          <h1 id="welcome-title">¿Lista para descubrir quién es tu amigo invisible?</h1>
+          <p class="lead">Tu misión tiene <strong>3 pruebas</strong>. Superalas y la identidad secreta empezará a revelarse.</p>
+          <div class="tests" aria-label="Las tres pruebas">
+            <div class="test"><b>01 / MEMORIA</b><span>Retené una secuencia.</span></div>
+            <div class="test"><b>02 / HABILIDAD</b><span>Manos y reflejos.</span></div>
+            <div class="test"><b>03 / INGENIO</b><span>Una última vuelta de tuerca.</span></div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="start">Empezar →</button>
+          </div>
+        </section>
+
+        <section class="screen-page" id="memory" aria-labelledby="memory-title">
+          <div class="memory-head">
+            <div><p class="eyebrow">Prueba 01 / Memoria</p><h2 id="memory-title">Guardá la secuencia</h2></div>
+          </div>
+          <p class="rule">Vas a ver una secuencia y tendrás que repetirla antes de avanzar a la siguiente ronda. Escribí los dígitos en el mismo orden.</p>
+          <div class="face-wrap"><img class="character" id="memory-face" src="img/termi/alpha/contento.png" data-mood="happy" alt="Termi contento"></div>
+          <div class="stage" aria-live="polite">
+            <div><div class="number" id="number">···</div><div class="status" id="status">Cuando estés lista, empezá la secuencia.</div></div>
+          </div>
+          <div class="actions" id="round-actions"><button class="primary" id="show-sequence">Mostrar ronda 1</button><span class="sound-control">Volumen <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volumen de la música"></span></div>
+          <div class="input-area" id="input-area">
+            <label for="answer" class="eyebrow">Tu respuesta</label>
+            <div class="input-row"><input class="sequence-input" id="answer" autocomplete="off" inputmode="numeric" placeholder="Escribí lo que recuerdes…"><button class="primary" id="submit">Entregar</button></div>
+          </div>
+        </section>
+
+        <section class="screen-page" id="skill" aria-labelledby="skill-title">
+          <p class="eyebrow">Prueba 02 / Habilidad</p>
+          <h2 id="skill-title">¡A cazar topos!</h2>
+          <p class="rule">Tocá 5 topos. Aparecen de a uno y cada vez más rápido.</p>
+          <div class="mole-counter" id="mole-counter" aria-live="polite">0/5 topos</div>
+          <div class="mole-status" id="mole-status" aria-live="polite">Prepará el dedo y empezá cuando quieras.</div>
+          <div class="mole-grid" id="mole-grid" aria-label="Grilla de 4 por 4 para atrapar topos"></div>
+          <div class="actions"><button class="primary" id="mole-start">Empezar nivel 2</button></div>
+        </section>
+
+        <section class="screen-page" id="ingenio" aria-labelledby="ingenio-title">
+          <p class="eyebrow">Prueba 03 / Ingenio</p>
+          <h2 id="ingenio-title">Adiviná la palabra</h2>
+          <p class="rule">Tenés 6 intentos para descubrir una palabra de 5 letras. El azul marca una letra en su lugar; el amarillo, una letra que está pero va en otro lugar; el gris, una letra que no aparece.</p>
+          <div class="wordle-board" id="wordle-board" role="grid" aria-label="Tablero de seis intentos por cinco letras"></div>
+          <div class="wordle-status" id="wordle-status" aria-live="polite">Escribí una palabra de 5 letras.</div>
+          <div class="wordle-entry"><input id="wordle-input" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" aria-label="Palabra de cinco letras" placeholder="_____"><button class="primary" id="wordle-submit">Probar</button></div>
+          <div class="wordle-keyboard" id="wordle-keyboard" aria-label="Teclado en pantalla"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="sound-modal" role="dialog" aria-modal="true" aria-labelledby="sound-title" hidden>
+    <div class="modal-card"><div class="face-wrap"><img class="character" src="img/termi/alpha/jocoso.png" alt="Termi jocoso"></div><p class="eyebrow">Antes de la prueba</p><h2 id="sound-title">Subí el volumen</h2><p>Para una mejor experiencia, subí el volumen de tu dispositivo. La música relajante ya está sonando. El metal entra en la ronda final.</p><button class="primary" id="sound-ok">OK, lista</button></div>
+  </div>
+  <div class="modal" id="joke-modal" role="dialog" aria-modal="true" aria-labelledby="joke-title" hidden>
+    <div class="modal-card"><div class="face-wrap"><img class="character" id="joke-face" src="img/termi/alpha/malvado.png" alt="Termi malvado"></div><h2 id="joke-title">Era un chiste, jaja.</h2></div>
+  </div>
+  <div class="modal" id="clue-modal" role="dialog" aria-modal="true" aria-labelledby="clue-title" hidden>
+    <div class="modal-card clue-poster"><div class="poster-mark">◆ MENSAJE DESCLASIFICADO ◆</div><h2 id="clue-title">PISTA 1</h2><p>Tu amigo invisible es de Quilmes. 🍺</p><button class="primary" id="next-level">Pasar al siguiente nivel →</button></div>
+  </div>
+  <div class="modal" id="skill-complete-modal" role="dialog" aria-modal="true" aria-labelledby="skill-complete-title" hidden>
+    <div class="modal-card"><div class="face-wrap"><img class="character" src="img/termi/alpha/contento.png" alt="Termi contento"></div><h2 id="skill-complete-title">Wow qué habilidad</h2></div>
+  </div>
+  <div class="modal" id="skill-clue-modal" role="dialog" aria-modal="true" aria-labelledby="skill-clue-title" hidden>
+    <div class="modal-card clue-poster"><div class="poster-mark">◆ MENSAJE DESCLASIFICADO ◆</div><h2 id="skill-clue-title">PISTA 2</h2><p>Tu amigo invisible es hombre.</p><button class="primary" id="next-ingenio">Pasar al siguiente nivel →</button></div>
+  </div>
+  <div class="modal" id="wordle-loss-modal" role="dialog" aria-modal="true" aria-labelledby="wordle-loss-title" tabindex="-1" hidden>
+    <div class="modal-card wordle-end-card"><div class="face-wrap"><img class="character" src="img/termi/alpha/pensativo.png" alt="Termi pensativo"></div><h2 id="wordle-loss-title">¡Intentá mejor la próxima vez!</h2><p>Te quedaste sin regalo.</p><button class="primary" type="button" id="loss-accept">Aceptar</button></div>
+  </div>
+  <div class="modal" id="wordle-win-modal" role="dialog" aria-modal="true" aria-labelledby="wordle-win-title" tabindex="-1" hidden>
+    <div class="modal-card clue-poster wordle-end-card"><div class="face-wrap"><img class="character" src="img/termi/alpha/contento.png" alt="Termi contento"></div><h2 id="wordle-win-title">FELICITACIONES!</h2><p>Sí, era yo. Podés abrir el regalo.</p><button class="primary" type="button" id="win-accept">Aceptar</button></div>
+  </div>
+
+  <script>
+    // Secuencia larga intencionalmente absurda: ese bloque gigante es parte del chiste.
+    const rounds = [
+      { values: ["8", "3", "4"], interval: 1000 },
+      { values: ["9", "0", "1", "8"], interval: 1000 },
+      { values: ["8", "7", "1", "3", "5", "6", "1", "9", "0", "1", "1", "3", "5", "6", "1", "2", "4", "3", "2", "1", "2", "3", "5", "6", "7", "9", "0", "1", "2", "3", "5", "1", "2", "4", "5", "6", "1", "1"], interval: 1000, fastAfter: 6, fastInterval: 150 }
+    ];
+    const byId = id => document.getElementById(id);
+    const audio = { ctx: null, master: null, ambientTimer: null, metalTimer: null, active: false, volume: .5 };
+    const moleTimes = [1000, 750, 500, 400, 250];
+    const wordleAnswer = "LUKAS";
+    let roundIndex = 0;
+    let showing = false;
+    let moleHits = 0;
+    let moleActiveCell = -1;
+    let previousMoleCell = -1;
+    let moleTimer = null;
+    let moleGameRunning = false;
+    let wordleAttempt = 0;
+    let wordleFinished = false;
+    const wordleTiles = [];
+    const wordleKeyStates = new Map();
+    const moleCells = [];
+    for (let i = 0; i < 16; i++) {
+      const cell = document.createElement("button");
+      cell.type = "button"; cell.className = "mole-cell"; cell.setAttribute("aria-label", `Casilla ${i + 1}, vacía`);
+      cell.addEventListener("click", () => hitMole(i));
+      byId("mole-grid").appendChild(cell); moleCells.push(cell);
+    }
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 5; c++) {
+        const tile = document.createElement("div");
+        tile.className = "wordle-tile"; tile.setAttribute("role", "gridcell");
+        byId("wordle-board").appendChild(tile); wordleTiles.push(tile);
+      }
+    }
+    const keyboardRows = ["QWERTYUIOP", "ASDFGHJKL"];
+    for (const letters of keyboardRows) {
+      const row = document.createElement("div"); row.className = "wordle-key-row";
+      for (const letter of letters) row.appendChild(makeWordleKey(letter));
+      byId("wordle-keyboard").appendChild(row);
+    }
+    const lastKeyRow = document.createElement("div"); lastKeyRow.className = "wordle-key-row";
+    lastKeyRow.appendChild(makeWordleKey("ENTER", "wide"));
+    for (const letter of "ZXCVBNM") lastKeyRow.appendChild(makeWordleKey(letter));
+    lastKeyRow.appendChild(makeWordleKey("⌫", "wide"));
+    byId("wordle-keyboard").appendChild(lastKeyRow);
+
+    function makeWordleKey(label, extraClass = "") {
+      const key = document.createElement("button");
+      key.type = "button"; key.className = `wordle-key ${extraClass}`.trim(); key.textContent = label;
+      key.setAttribute("aria-label", label === "⌫" ? "Borrar letra" : label === "ENTER" ? "Probar palabra" : label);
+      key.addEventListener("click", () => {
+        if (label === "ENTER") submitWordle();
+        else if (label === "⌫") byId("wordle-input").value = byId("wordle-input").value.slice(0, -1);
+        else if (!wordleFinished && byId("wordle-input").value.length < 5) byId("wordle-input").value += label;
+        byId("wordle-input").focus();
+      });
+      return key;
+    }
+
+    function resetWordle() {
+      wordleAttempt = 0; wordleFinished = false; wordleKeyStates.clear();
+      wordleTiles.forEach(tile => { tile.textContent = ""; tile.className = "wordle-tile"; });
+      document.querySelectorAll(".wordle-key").forEach(key => { key.classList.remove("correct", "present", "absent"); key.disabled = false; });
+      byId("wordle-input").value = ""; byId("wordle-input").disabled = false;
+      byId("wordle-submit").disabled = false;
+      byId("wordle-status").textContent = "Escribí una palabra de 5 letras.";
+    }
+
+    function gradeWordle(guess) {
+      const result = Array(5).fill("absent");
+      const remaining = Object.create(null);
+      for (let i = 0; i < 5; i++) {
+        if (guess[i] === wordleAnswer[i]) result[i] = "correct";
+        else remaining[wordleAnswer[i]] = (remaining[wordleAnswer[i]] || 0) + 1;
+      }
+      for (let i = 0; i < 5; i++) {
+        if (result[i] === "correct") continue;
+        if (remaining[guess[i]] > 0) { result[i] = "present"; remaining[guess[i]]--; }
+      }
+      return result;
+    }
+
+    function submitWordle() {
+      if (wordleFinished) return;
+      const guess = byId("wordle-input").value.toUpperCase().replace(/[^A-Z]/g, "");
+      if (guess.length !== 5) { byId("wordle-status").textContent = "La palabra tiene que tener 5 letras."; return; }
+      const states = gradeWordle(guess);
+      for (let i = 0; i < 5; i++) {
+        const tile = wordleTiles[wordleAttempt * 5 + i];
+        tile.textContent = guess[i]; tile.classList.add("filled", states[i]);
+        const previous = wordleKeyStates.get(guess[i]);
+        const priority = { absent: 1, present: 2, correct: 3 };
+        if (!previous || priority[states[i]] > priority[previous]) wordleKeyStates.set(guess[i], states[i]);
+      }
+      document.querySelectorAll(".wordle-key").forEach(key => {
+        const state = wordleKeyStates.get(key.textContent);
+        if (state) { key.classList.remove("correct", "present", "absent"); key.classList.add(state); }
+      });
+      wordleAttempt++; byId("wordle-input").value = "";
+      if (guess === wordleAnswer) {
+        wordleFinished = true; byId("wordle-input").disabled = true; byId("wordle-submit").disabled = true;
+        document.querySelectorAll(".wordle-key").forEach(key => key.disabled = true);
+        byId("wordle-status").textContent = "";
+        byId("wordle-win-modal").hidden = false; byId("wordle-win-modal").focus();
+      } else if (wordleAttempt >= 6) {
+        wordleFinished = true; byId("wordle-input").disabled = true; byId("wordle-submit").disabled = true;
+        document.querySelectorAll(".wordle-key").forEach(key => key.disabled = true);
+        byId("wordle-status").textContent = "";
+        byId("wordle-loss-modal").hidden = false; byId("wordle-loss-modal").focus();
+      } else {
+        byId("wordle-status").textContent = `${6 - wordleAttempt} intentos restantes.`;
+        byId("wordle-input").focus();
+      }
+    }
+
+    function hideMole() {
+      if (moleActiveCell < 0) return;
+      const cell = moleCells[moleActiveCell];
+      cell.replaceChildren(); cell.setAttribute("aria-label", `Casilla ${moleActiveCell + 1}, vacía`);
+      moleActiveCell = -1;
+    }
+    function showMole() {
+      if (!moleGameRunning || moleHits >= 5) return;
+      const choices = moleCells.map((_, i) => i).filter(i => i !== previousMoleCell);
+      const chosen = choices[Math.floor(Math.random() * choices.length)];
+      previousMoleCell = chosen; moleActiveCell = chosen;
+      const cell = moleCells[chosen];
+      const image = document.createElement("img"); image.src = "img/topo.png"; image.alt = "Topo";
+      cell.replaceChildren(image); cell.setAttribute("aria-label", `Casilla ${chosen + 1}, ¡topo! Tocá para atraparlo`);
+      const duration = moleTimes[moleHits];
+      moleTimer = setTimeout(() => {
+        hideMole();
+        byId("mole-status").textContent = "Se escondió… preparate para el siguiente.";
+        moleTimer = setTimeout(showMole, duration);
+      }, duration);
+    }
+    function hitMole(cellIndex) {
+      if (!moleGameRunning || cellIndex !== moleActiveCell) return;
+      const pause = moleTimes[moleHits];
+      clearTimeout(moleTimer); hideMole(); moleHits++;
+      byId("mole-counter").textContent = `${moleHits}/5 topos`;
+      if (moleHits >= 5) {
+        moleGameRunning = false;
+        byId("mole-status").textContent = "¡Los atrapaste a todos!";
+        byId("skill-complete-modal").hidden = false;
+        setTimeout(() => {
+          byId("skill-complete-modal").hidden = true;
+          byId("skill-clue-modal").hidden = false;
+          byId("next-ingenio").focus();
+        }, 2200);
+        return;
+      }
+      byId("mole-status").textContent = "¡Bien! El siguiente aparece después de la pausa.";
+      moleTimer = setTimeout(showMole, pause);
+    }
+
+    function setFace(mood, target = byId("face")) {
+      target.dataset.mood = mood;
+      const images = {
+        happy: ["contento.png", "Termi contento"],
+        sleepy: ["pensativo.png", "Termi pensativo"],
+        confused: ["pensativo.png", "Termi pensativo"],
+        defiant: ["desafiante.png", "Termi desafiante"],
+        angry: ["enojadorojo.png", "Termi enojado y rojo"],
+        joke: ["jocoso.png", "Termi jocoso"],
+        mischievous: ["malvado.png", "Termi malvado"]
+      };
+      const [file, description] = images[mood] || images.happy;
+      target.src = `img/termi/alpha/${file}`;
+      target.alt = description;
+    }
+    function showPage(page) {
+      document.querySelectorAll(".screen-page").forEach(el => el.classList.toggle("active", el.id === page));
+      const labels = { welcome: "Sistema en espera", memory: "Prueba 01 / activa", skill: "Prueba 02 / activa", ingenio: "Prueba 03 / activa" };
+      byId("top-status").textContent = labels[page] || "";
+      if (page === "memory") setFace("happy", byId("memory-face"));
+    }
+    function startAudio() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audio.ctx) {
+        audio.ctx = new Ctx();
+        audio.master = audio.ctx.createGain();
+        audio.master.gain.value = audio.volume;
+        audio.master.connect(audio.ctx.destination);
+      }
+      audio.ctx.resume(); audio.active = true;
+      startAmbient();
+    }
+    function tone(freq, duration, type = "sine", gain = .045, when = 0, destination = audio.master, detune = 0) {
+      if (!audio.ctx || !destination) return;
+      const now = audio.ctx.currentTime + when;
+      const osc = audio.ctx.createOscillator(), amp = audio.ctx.createGain();
+      osc.type = type; osc.frequency.value = freq; osc.detune.value = detune;
+      amp.gain.setValueAtTime(.0001, now); amp.gain.exponentialRampToValueAtTime(Math.max(.0002, gain), now + .025);
+      amp.gain.exponentialRampToValueAtTime(.0001, now + duration);
+      osc.connect(amp); amp.connect(destination); osc.start(now); osc.stop(now + duration + .04);
+    }
+    function startAmbient() {
+      if (audio.ambientTimer) return;
+      const notes = [220, 261.63, 329.63, 293.66, 196, 261.63, 349.23, 293.66]; let i = 0;
+      audio.ambientTimer = setInterval(() => {
+        if (!audio.active) return;
+        tone(notes[i++ % notes.length], 1.35, "sine", .08);
+        tone(notes[(i + 2) % notes.length] * 2, 1.1, "sine", .025, .25);
+      }, 1700);
+      tone(220, 1.35, "sine", .08);
+    }
+    function startMetal() {
+      if (!audio.ctx || audio.metalTimer) return;
+      clearInterval(audio.ambientTimer); audio.ambientTimer = null;
+      const riff = [110, 110, 146.83, 123.47, 98, 98, 164.81, 146.83]; let i = 0;
+      setFace("angry", byId("memory-face"));
+      // Riff sintetizado con acordes y percusión: se distingue claramente del ambiente.
+      audio.metalTimer = setInterval(() => {
+        if (!audio.active) return;
+        const f = riff[i++ % riff.length];
+        tone(f, .14, "sawtooth", .42, 0, audio.master, -7);
+        tone(f * 1.5, .13, "sawtooth", .25, 0, audio.master, 5);
+        tone(f * 2, .12, "square", .14, 0, audio.master);
+        tone(58, .11, "triangle", .38, 0);
+        if (i % 2 === 0) { tone(185, .07, "square", .2, .025); tone(370, .06, "sawtooth", .12, .025); }
+      }, 150);
+    }
+    function stopMetal() {
+      clearInterval(audio.metalTimer); audio.metalTimer = null;
+      byId("top-status").textContent = "Prueba 01 / activa";
+      setFace("confused", byId("memory-face"));
+      startAmbient();
+    }
+    byId("sound-ok").addEventListener("click", () => {
+      byId("sound-modal").hidden = true; byId("show-sequence").focus();
+    });
+    byId("start").addEventListener("click", () => {
+      startAudio(); showPage("memory"); byId("sound-modal").hidden = false; byId("sound-ok").focus();
+    });
+    byId("volume").addEventListener("input", e => { audio.volume = Number(e.target.value); if (audio.master) audio.master.gain.setTargetAtTime(audio.volume, audio.ctx.currentTime, .04); });
+
+    byId("show-sequence").addEventListener("click", async () => {
+      if (showing || roundIndex >= rounds.length) return;
+      showing = true;
+      setFace("happy", byId("memory-face"));
+      byId("show-sequence").disabled = true;
+      byId("input-area").classList.remove("show");
+      byId("answer").value = ""; byId("number").textContent = "···";
+      const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const round = rounds[roundIndex];
+      byId("status").textContent = `Ronda ${roundIndex + 1} de ${rounds.length}`;
+      for (let i = 0; i < round.values.length; i++) {
+        if (round.fastAfter && i === round.fastAfter) startMetal();
+        byId("number").textContent = round.values[i];
+        await sleep(round.fastAfter && i >= round.fastAfter ? round.fastInterval : round.interval);
+      }
+      if (round.fastAfter) stopMetal();
+      byId("number").textContent = "···";
+      byId("status").textContent = roundIndex < 2 ? "Repetí la secuencia para desbloquear la próxima ronda." : "Tu turno.";
+      byId("answer").placeholder = `Ronda ${roundIndex + 1}: ingresá los dígitos…`;
+      byId("input-area").classList.add("show");
+      showing = false;
+      byId("answer").focus();
+      setFace("confused", byId("memory-face"));
+    });
+
+    byId("submit").addEventListener("click", () => {
+      const raw = byId("answer").value.trim();
+      if (!raw) { byId("answer").focus(); return; }
+      const entered = raw.replace(/\D/g, "").split("");
+      const face = byId("memory-face");
+      if (roundIndex === 2) {
+        stopMetal(); setFace("mischievous", face);
+        byId("status").textContent = "";
+        byId("input-area").classList.remove("show");
+        byId("joke-modal").hidden = false;
+        setTimeout(() => {
+          byId("joke-modal").hidden = true;
+          byId("clue-modal").hidden = false;
+          byId("next-level").focus();
+        }, 2200);
+        return;
+      }
+      const expected = rounds[roundIndex].values;
+      const correct = entered.length === expected.length && entered.every((value, i) => value === expected[i]);
+      if (!correct) {
+        setFace("confused", face);
+        byId("status").textContent = "Mmm, esa no coincide. Probá otra vez, memoria humana.";
+        byId("answer").focus(); return;
+      }
+      roundIndex++;
+      setFace("happy", face);
+      byId("status").textContent = roundIndex === 1 ? "¡Bien! Primera ronda superada." : "¡Perfecto! Última ronda desbloqueada.";
+      byId("input-area").classList.remove("show");
+      if (roundIndex < rounds.length) {
+        byId("show-sequence").textContent = `Mostrar ronda ${roundIndex + 1}`;
+        byId("show-sequence").disabled = false;
+        byId("show-sequence").focus();
+      }
+    });
+    byId("next-level").addEventListener("click", () => {
+      byId("clue-modal").hidden = true;
+      showPage("skill");
+      byId("top-status").textContent = "Prueba 02 / activa";
+    });
+    byId("mole-start").addEventListener("click", () => {
+      if (moleGameRunning) return;
+      moleHits = 0; previousMoleCell = -1; moleGameRunning = true;
+      byId("mole-counter").textContent = "0/5 topos";
+      byId("mole-status").textContent = "¡Ahí va el primero!";
+      byId("mole-start").disabled = true;
+      showMole();
+    });
+    byId("next-ingenio").addEventListener("click", () => {
+      byId("skill-clue-modal").hidden = true;
+      resetWordle();
+      showPage("ingenio");
+    });
+    byId("wordle-input").addEventListener("input", e => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
+    });
+    byId("wordle-submit").addEventListener("click", submitWordle);
+    byId("wordle-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitWordle(); } });
+    function finishWordleAndReturnHome() {
+      byId("wordle-loss-modal").hidden = true; byId("wordle-win-modal").hidden = true;
+      resetWordle(); showPage("welcome");
+    }
+    byId("loss-accept").addEventListener("click", finishWordleAndReturnHome);
+    byId("win-accept").addEventListener("click", finishWordleAndReturnHome);
+    byId("answer").addEventListener("keydown", e => { if (e.key === "Enter") byId("submit").click(); });
+  </script>
+</body>
+</html>
