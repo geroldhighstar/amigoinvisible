@@ -435,7 +435,6 @@
     function stopMetal() {
       clearInterval(audio.metalTimer); audio.metalTimer = null;
       byId("top-status").textContent = "Prueba 01 / activa";
-      setFace("confused", byId("memory-face"));
       startAmbient();
     }
     byId("sound-ok").addEventListener("click", () => {
@@ -458,6 +457,7 @@
       byId("status").textContent = `Ronda ${roundIndex + 1} de ${rounds.length}`;
       for (let i = 0; i < round.values.length; i++) {
         if (round.fastAfter && i === round.fastAfter) startMetal();
+        if (round.fastAfter && i >= round.fastAfter) setFace("angry", byId("memory-face"));
         byId("number").textContent = round.values[i];
         await sleep(round.fastAfter && i >= round.fastAfter ? round.fastInterval : round.interval);
       }
